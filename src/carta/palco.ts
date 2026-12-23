@@ -66,7 +66,12 @@ export class Palco {
   private sombra: THREE.Mesh
   private texturas = new Map<string, Promise<THREE.Texture>>()
   private pokemon!: Pokemon
-  private detalhe: Detalhe | null = null
+  /** o que já chegou da PokéAPI, por número: pode chegar antes de a carta terminar de trocar */
+  private detalhes = new Map<number, Detalhe>()
+  private falhas = new Set<number>()
+  /** o Pokémon que a carta vai mostrar quando a troca acabar */
+  private escolhido!: Pokemon
+  private troca: gsap.core.Timeline | null = null
   private alvo: Alvo = { x: 0, y: 0, largura: 300 }
   /** valores que o GSAP anima */
   private anim = { voo: 1, giro: 0, deslize: 0, escala: 1, radar: 0 }
@@ -221,7 +226,9 @@ export class Palco {
       this.mapaFrente.needsUpdate = true
       this.desenharVerso()
     }
+    this.anim.radar = this.face % 2 ? 0 : 1
     escrever()
+    if (this.face % 2) this.animarRadar()
     void Promise.all([document.fonts.load("800 60px 'Bricolage Grotesque Variable'"), document.fonts.load("600 24px 'Bricolage Grotesque Variable'")]).then(escrever)
     try {
       const t = await this.textura(arte(p.id, shiny))
@@ -234,12 +241,16 @@ export class Palco {
   }
 
   private desenharVerso() {
-    desenharVerso(this.textoVerso, this.pokemon, this.detalhe, this.anim.radar)
+    const id = this.pokemon.id
+    const d = this.detalhes.get(id) ?? null
+    const falhou = !d && this.falhas.has(id)
+    desenharVerso(this.textoVerso, this.pokemon, d, this.anim.radar, falhou)
     this.mapaVerso.needsUpdate = true
+    this.tela.dataset.verso = `${id}:${d ? 'pronto' : falhou ? 'falhou' : 'buscando'}`
   }
 
   private animarRadar() {
-    if (!this.detalhe) return
+    if (!this.detalhes.has(this.pokemon.id)) return
     gsap.fromTo(this.anim, { radar: 0 }, { radar: 1, duration: this.calmo ? 0 : 1.1, delay: this.calmo ? 0 : 0.25, overwrite: 'auto', onUpdate: () => this.desenharVerso() })
   }
 
@@ -249,7 +260,7 @@ export class Palco {
   }
 
   abrir(p: Pokemon, origem: Alvo | null) {
-    this.detalhe = null
+    this.escolhido = p
     this.face = 0
     this.giroLivre = 0
     this.corpo.userData.face = 0
@@ -265,6 +276,7 @@ export class Palco {
   /** Volta a carta para o lugar dela na grade. */
   fechar(origem: Alvo | null) {
     this.origem = origem ?? { x: this.alvo.x, y: innerHeight + this.alvo.largura, largura: this.alvo.largura * 0.6 }
+    this.interromper()
     gsap.killTweensOf(this.anim)
     return new Promise<void>((pronto) => {
       this.face = 0
@@ -273,19 +285,27 @@ export class Palco {
     })
   }
 
+  /** Cancela uma troca no meio do caminho, para ela não vestir a carta antiga por cima da nova. */
+  private interromper() {
+    this.troca?.kill()
+    this.troca = null
+    this.frente.uniforms.uClarao.value = 0
+    this.anim.escala = 1
+  }
+
   /** Passa para o vizinho (lado -1 ou 1) ou evolui (lado 0). */
   trocar(p: Pokemon, lado: -1 | 0 | 1) {
-    if (p.id === this.pokemon.id) return
-    this.detalhe = null
-    this.anim.radar = 0
+    if (p.id === this.escolhido.id) return
+    this.escolhido = p
     if (this.calmo) return void this.vestir(p, false)
+    this.interromper()
     gsap.killTweensOf(this.anim, 'deslize,escala,giro')
     const clarao = this.frente.uniforms.uClarao
     if (lado === 0) {
       this.face = 0
       this.giroLivre = 0
       this.aoVirar(false)
-      gsap
+      this.troca = gsap
         .timeline()
         .to(clarao, { value: 1, duration: 0.45, ease: 'power2.in' })
         .to(this.anim, { escala: 1.12, duration: 0.45, ease: 'power2.in' }, 0)
@@ -294,7 +314,7 @@ export class Palco {
         .to(clarao, { value: 0, duration: 0.6, ease: 'power2.out' }, 0.75)
         .to(this.anim, { escala: 1, duration: 0.6, ease: 'back.out(2)' }, 0.75)
     } else {
-      gsap
+      this.troca = gsap
         .timeline()
         .to(this.anim, { deslize: -lado, giro: -lado * 0.9, duration: 0.2, ease: 'power2.in' })
         .add(() => void this.vestir(p, false))
@@ -304,11 +324,18 @@ export class Palco {
   }
 
   detalhar(id: number, d: Detalhe) {
-    if (id !== this.pokemon.id) return
-    this.detalhe = d
+    this.detalhes.set(id, d)
+    this.falhas.delete(id)
+    if (id !== this.pokemon.id) return // ainda trocando: vestir() usa quando chegar a vez
     this.anim.radar = this.face % 2 ? 0 : 1
     this.desenharVerso()
     if (this.face % 2) this.animarRadar()
+  }
+
+  /** A PokéAPI não respondeu: o verso avisa em vez de ficar "buscando". */
+  falhar(id: number) {
+    this.falhas.add(id)
+    if (id === this.pokemon.id) this.desenharVerso()
   }
 
   virar() {
@@ -321,13 +348,17 @@ export class Palco {
 
   alternarShiny(ligado: boolean) {
     const clarao = this.frente.uniforms.uClarao
+    const p = this.escolhido
     this.face += this.face % 2 // volta para a frente
     this.aoVirar(false)
-    if (this.calmo) return void this.vestir(this.pokemon, ligado)
-    gsap
+    if (this.calmo) return void this.vestir(p, ligado)
+    this.interromper()
+    gsap.killTweensOf(this.anim, 'deslize,escala,giro')
+    this.anim.deslize = this.anim.giro = 0
+    this.troca = gsap
       .timeline()
-      .to(clarao, { value: 1, duration: 0.3, ease: 'power2.in', overwrite: true })
-      .add(() => void this.vestir(this.pokemon, ligado))
+      .to(clarao, { value: 1, duration: 0.3, ease: 'power2.in' })
+      .add(() => void this.vestir(p, ligado))
       .to(clarao, { value: 0, duration: 0.7, ease: 'power2.out' }, 0.45)
       .fromTo(this.anim, { escala: 1.1 }, { escala: 1, duration: 0.7, ease: 'back.out(3)' }, 0.3)
   }
@@ -438,6 +469,7 @@ export class Palco {
 
   destruir() {
     this.renderer.setAnimationLoop(null)
+    this.troca?.kill()
     gsap.killTweensOf(this.anim)
     gsap.killTweensOf(this)
     this.limpar.forEach((f) => f())

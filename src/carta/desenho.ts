@@ -68,7 +68,7 @@ const ROTULOS = ['PS', 'Ataque', 'Defesa', 'At. esp.', 'Def. esp.', 'Velocidade'
 // ordem em volta do hexágono: PS no alto, ataque e defesa à direita, velocidade, especiais à esquerda
 const VOLTA = [0, 1, 2, 5, 4, 3]
 
-export function desenharVerso(c: CanvasRenderingContext2D, p: Pokemon, d: Detalhe | null, k: number) {
+export function desenharVerso(c: CanvasRenderingContext2D, p: Pokemon, d: Detalhe | null, k: number, falhou = false) {
   const cor = TIPOS[p.tipos[0]]
   const fundo = c.createLinearGradient(0, 0, LARGURA, ALTURA)
   fundo.addColorStop(0, cor.claro)
@@ -89,7 +89,7 @@ export function desenharVerso(c: CanvasRenderingContext2D, p: Pokemon, d: Detalh
   if (!d) {
     c.font = `500 30px ${FONTE}`
     c.fillStyle = '#5c616a'
-    c.fillText('Buscando na PokéAPI…', LARGURA / 2, ALTURA / 2)
+    c.fillText(falhou ? 'A PokéAPI não respondeu.' : 'Buscando na PokéAPI…', LARGURA / 2, ALTURA / 2)
     return
   }
 

@@ -1,11 +1,13 @@
 // Detalhes buscados na PokéAPI só quando a carta é aberta (com cache em memória).
 const BASE = 'https://pokeapi.co/api/v2'
+const PRAZO = 12_000
 const cache = new Map<string, Promise<unknown>>()
 
 function pedir<T>(url: string): Promise<T> {
   let p = cache.get(url)
   if (!p) {
-    p = fetch(url).then((r) => {
+    // sem prazo, uma resposta que nunca chega deixaria a carta "buscando" para sempre
+    p = fetch(url, { signal: AbortSignal.timeout(PRAZO) }).then((r) => {
       if (!r.ok) throw new Error(`PokéAPI respondeu ${r.status}`)
       return r.json()
     })

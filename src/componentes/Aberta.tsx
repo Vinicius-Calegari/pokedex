@@ -29,6 +29,7 @@ export function Aberta({ pokemon, lado, origem, fechando, anterior, proximo, nom
   const palco = useRef<Palco | null>(null)
   const atual = useRef(pokemon)
   const detalheAtual = useRef<Detalhe | null>(null)
+  const falhouEm = useRef(0)
   const [pronto, setPronto] = useState(false)
   const [semPalco, setSemPalco] = useState(false)
   const [detalhe, setDetalhe] = useState<{ id: number; d: Detalhe } | null>(null)
@@ -75,6 +76,7 @@ export function Aberta({ pokemon, lado, origem, fechando, anterior, proximo, nom
         novo.mirar(medir(lugar))
         novo.abrir(atual.current, origem)
         if (detalheAtual.current) novo.detalhar(atual.current.id, detalheAtual.current)
+        else if (falhouEm.current === atual.current.id) novo.falhar(atual.current.id) // falhou antes de o 3D carregar
         setPronto(true)
       })
       .catch(() => !cancelado && setSemPalco(true)) // aparelho sem WebGL
@@ -105,7 +107,12 @@ export function Aberta({ pokemon, lado, origem, fechando, anterior, proximo, nom
         setDetalhe({ id: pokemon.id, d: novo })
         palco.current?.detalhar(pokemon.id, novo)
       })
-      .catch(() => vale && setErroEm(`${pokemon.id}-${tentativa}`))
+      .catch(() => {
+        if (!vale) return
+        setErroEm(`${pokemon.id}-${tentativa}`)
+        falhouEm.current = pokemon.id
+        palco.current?.falhar(pokemon.id)
+      })
     return () => {
       vale = false
     }
