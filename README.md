@@ -1,10 +1,10 @@
-# Prismadex
+# Pokédex
 
-Pokédex de cartas holográficas com os 1025 Pokémon.
+Os 1025 Pokémon em cartas holográficas.
 
-**No ar:** https://vinicius-calegari.github.io/prismadex/
+**No ar:** https://vinicius-calegari.github.io/pokedex/
 
-![Prismadex](public/previa.jpg)
+![Pokédex](public/previa.jpg)
 
 ## O que tem
 

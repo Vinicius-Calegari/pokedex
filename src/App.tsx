@@ -51,14 +51,14 @@ export default function App() {
     else delete document.documentElement.dataset.tema
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', escuro ? '#101114' : '#f3f4f7')
     try {
-      localStorage.setItem('prismadex-tema', escuro ? 'escuro' : 'claro')
+      localStorage.setItem('pokedex-tema', escuro ? 'escuro' : 'claro')
     } catch {
       // sem armazenamento: o tema só vale nesta visita
     }
   }, [escuro])
 
   useEffect(() => {
-    document.title = carta ? `${nomeDe(carta.id)} · Prismadex` : 'Prismadex · Pokédex de cartas holográficas'
+    document.title = carta ? `${nomeDe(carta.id)} · Pokédex` : 'Pokédex · Cartas holográficas'
     document.documentElement.classList.toggle('travado', Boolean(carta))
   }, [carta])
 
@@ -128,7 +128,7 @@ export default function App() {
         </button>
 
         <header className="abertura">
-          <h1 translate="no">Prismadex</h1>
+          <h1 translate="no">Pokédex</h1>
           <p>Todos os {TODOS.length.toLocaleString('pt-BR')} Pokémon em cartas holográficas. Toque em uma.</p>
           <div className="leque">
             {DESTAQUES.map((id) => (
@@ -210,7 +210,7 @@ export default function App() {
               Vinícius Calegari
             </a>
             {' · '}
-            <a href="https://github.com/Vinicius-Calegari/prismadex" target="_blank" rel="noreferrer">
+            <a href="https://github.com/Vinicius-Calegari/pokedex" target="_blank" rel="noreferrer">
               código
             </a>
           </p>
