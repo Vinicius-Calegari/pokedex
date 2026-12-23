@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Prismadex · Pokédex de cartas holográficas</title>
+    <meta name="description" content="Os 1025 Pokémon em cartas holográficas 3D: um brilho para cada tipo, evolução animada, shiny e o som de cada um." />
+    <meta name="theme-color" content="#f3f4f7" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Prismadex" />
+    <meta property="og:description" content="Os 1025 Pokémon em cartas holográficas 3D." />
+    <meta property="og:url" content="https://vinicius-calegari.github.io/prismadex/" />
+    <meta property="og:image" content="https://vinicius-calegari.github.io/prismadex/previa.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="./icone.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://raw.githubusercontent.com" />
+    <script>
+      // o tema claro é o padrão; o escuro só quando a pessoa escolheu
+      try {
+        if (localStorage.getItem('prismadex-tema') === 'escuro') document.documentElement.dataset.tema = 'escuro'
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <div id="raiz"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
